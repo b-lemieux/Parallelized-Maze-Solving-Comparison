@@ -1,0 +1,5 @@
+#ifndef MAZE_RIGHT_HAND_H
+#define MAZE_RIGHT_HAND_H
+
+
+#endif // MAZE_RIGHT_HAND_H
