@@ -7,3 +7,9 @@
 #include <errno.h>
 
 #include "maze_left_hand.h"
+
+void maze_left_hand_solve() {
+    // Implementation of the left-hand maze solving algorithm
+
+    
+}
