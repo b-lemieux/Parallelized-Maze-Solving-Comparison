@@ -16,6 +16,10 @@
 #include "maze_left_hand.h"
 #include "bredth.h"
 #include "depth.h"
+#include "maze.h"
+
+
+
 
 int main(int argc, char *argv[]) {
     return 0;
