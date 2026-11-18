@@ -6,4 +6,4 @@
 #include <stdlib.h>
 #include <errno.h>
 
-#include "maze_bredth.h"
+#include "bredth.h"
