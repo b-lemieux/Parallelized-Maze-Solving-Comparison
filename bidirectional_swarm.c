@@ -9,3 +9,8 @@
 
 #include "bidirectional_swarm.h"
 
+
+void bidirectional_swarm_solve() {
+    // Implementation of the bidirectional swarm solving algorithm
+    return;
+}
