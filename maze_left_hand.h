@@ -1,6 +1,6 @@
-#ifndef MAZE_RIGHT_HAND_H
-#define MAZE_RIGHT_HAND_H
+#ifndef MAZE_LEFT_HAND_H
+#define MAZE_LEFT_HAND_H
 
-void maze_right_hand(int **maze);
+void maze_left_hand_solve(int **maze);
 
-#endif // MAZE_RIGHT_HAND_H
+#endif // MAZE_LEFT_HAND_H

@@ -8,8 +8,9 @@
 
 #include "maze_left_hand.h"
 
-void maze_left_hand_solve() {
+void maze_left_hand_solve(int **maze) {
     // Implementation of the left-hand maze solving algorithm
+
 
     
 }
