@@ -8,6 +8,7 @@
 #include <errno.h>
 
 #include <omp.h>
+#include <papi.h>
 
 // Solving algorithms
 #include "swarm.h"
@@ -20,8 +21,345 @@
 
 
 
+/*
+ * Free memory allocated by either algorithm.
+ */
+static void free_result(MazeResult *result){
+    free(result->path);
 
-int main(int argc, char *argv[]) {
-    for ()
+    result->path = NULL;
+    result->length = 0;
+}
+
+/*
+ * Validate the returned path.
+ */
+static int validate_path(const int maze[MAZE_ROWS][MAZE_COLS], const MazeResult *result){
+    if (!result->found || result->path == NULL || result->length < 1) {
+        return 0;
+    }
+
+    Position start = {-1, -1};
+    Position goal = {-1, -1};
+
+    // Find start and goal.
+    for (int r = 0; r < MAZE_ROWS; r++) {
+        for (int c = 0; c < MAZE_COLS; c++) {
+
+            if (maze[r][c] == START)
+                start = (Position){r, c};
+
+            if (maze[r][c] == GOAL)
+                goal = (Position){r, c};
+        }
+    }
+
+    // Check starting position.
+    if (result->path[0].row != start.row || result->path[0].col != start.col) {
+        return 0;
+    }
+
+    // Check ending position.
+    Position last = result->path[result->length - 1];
+
+    if (last.row != goal.row || last.col != goal.col) {
+        return 0;
+    }
+
+    // Validate every position and movement.
+    for (int i = 0; i < result->length; i++) {
+
+        Position current = result->path[i];
+
+        if (current.row < 0 || current.row >= MAZE_ROWS || current.col < 0 || current.col >= MAZE_COLS) {
+            return 0;
+        }
+
+        if (maze[current.row][current.col] == WALL) {
+            return 0;
+        }
+
+        if (i > 0) {
+
+            Position previous = result->path[i - 1];
+
+            int distance = abs(current.row - previous.row) + abs(current.col - previous.col);
+
+            if (distance != 1) {
+                return 0;
+            }
+        }
+    }
+
+    return 1;
+}
+
+/*
+ * Print algorithm results.
+ */
+static void print_result(const char *name, const MazeResult *result, double elapsed, const int maze[MAZE_ROWS][MAZE_COLS]){
+    printf("\n====================================\n");
+    printf("%s\n", name);
+    printf("====================================\n");
+
+    printf("Solution found: %s\n", result->found ? "YES" : "NO");
+
+    printf("States visited: %d\n", result->visited);
+
+    printf("Path length: %d\n", result->length);
+
+    printf("Execution time: %.9f seconds\n", elapsed);
+
+    if (result->found) {
+        printf("Path validation: %s\n", validate_path(maze, result) ? "PASS" : "FAIL");
+    }
+    else {
+        printf("Path validation: NOT AVAILABLE\n");
+    }
+}
+
+
+/*
+ * Print the maze with the solution path overlaid.
+ */
+static void print_maze_solution(const int maze[MAZE_ROWS][MAZE_COLS], const MazeResult *result){
+    if (result == NULL || !result->found || result->path == NULL) {
+        printf("\nNo solution available to display.\n");
+        return;
+    }
+
+    // Create a copy of the maze for displaying the solution.
+    char display[MAZE_ROWS][MAZE_COLS];
+
+    for (int r = 0; r < MAZE_ROWS; r++) {
+        for (int c = 0; c < MAZE_COLS; c++) {
+            if (maze[r][c] == WALL) {
+                display[r][c] = '#';
+            }
+            else if (maze[r][c] == START) {
+                display[r][c] = '*';
+            }
+            else if (maze[r][c] == GOAL) {
+                display[r][c] = '$';
+            }
+            else {
+                display[r][c] = '.';
+            }
+        }
+    }
+
+    // Overlay the solution path.
+    for (int i = 0; i < result->length; i++) {
+        int row = result->path[i].row;
+        int col = result->path[i].col;
+
+        // Do not overwrite the start or goal.
+        if (display[row][col] != '*' && display[row][col] != '$') {
+            display[row][col] = 'o';
+        }
+    }
+
+    // Print the maze.
+    printf("\n");
+
+    for (int r = 0; r < MAZE_ROWS; r++) {
+        for (int c = 0; c < MAZE_COLS; c++) {
+            printf("%c ", display[r][c]);
+        }
+        printf("\n");
+    }
+}
+
+
+
+/*
+ * Main program.
+ */
+int main(void){
+    printf("ECE 574 Maze Solver\n");
+
+    // Results for serial execution.
+    MazeResult left_serial_result;
+    MazeResult right_serial_result;
+
+    // Results for parallel execution.
+    MazeResult left_parallel_result;
+    MazeResult right_parallel_result;
+
+    // Timing variables.
+    long long left_serial_start, left_serial_end;
+    long long right_serial_start, right_serial_end;
+
+    long long left_parallel_start, left_parallel_end;
+    long long right_parallel_start, right_parallel_end;
+
+    long long serial_start, serial_end;
+    long long parallel_start, parallel_end;
+
+    double left_serial_time;
+    double right_serial_time;
+    double left_parallel_time;
+    double right_parallel_time;
+
+    double serial_total_time;
+    double parallel_total_time;
+
+
+    // ==========================================
+    // SERIAL EXECUTION
+    // ==========================================
+
+    printf("\nRunning algorithms serially...\n");
+
+    serial_start = PAPI_get_real_usec();
+
+    // LEFT-HAND
+    left_serial_start = PAPI_get_real_usec();
+
+    left_serial_result = maze_left_hand_solve(maze);
+
+    left_serial_end = PAPI_get_real_usec();
+
+    left_serial_time = (double)(left_serial_end - left_serial_start) / 1000000.0;
+
+
+    // RIGHT-HAND
+    right_serial_start = PAPI_get_real_usec();
+
+    right_serial_result = maze_right_hand_solve(maze);
+
+    right_serial_end = PAPI_get_real_usec();
+
+    right_serial_time = (double)(right_serial_end - right_serial_start) / 1000000.0;
+
+    serial_end = PAPI_get_real_usec();
+
+    serial_total_time = (double)(serial_end - serial_start) / 1000000.0;
+
+
+    // ==========================================
+    // PARALLEL EXECUTION
+    // ==========================================
+
+    printf("\nRunning algorithms in parallel...\n");
+
+    // Request two OpenMP threads.
+    omp_set_dynamic(0);
+    omp_set_num_threads(2);
+
+    parallel_start = PAPI_get_real_usec();
+
+    #pragma omp parallel sections
+    {
+        // LEFT-HAND THREAD
+        #pragma omp section
+        {
+            left_parallel_start = PAPI_get_real_usec();
+
+            left_parallel_result = maze_left_hand_solve(maze);
+
+            left_parallel_end = PAPI_get_real_usec();
+
+            left_parallel_time = (double)(left_parallel_end - left_parallel_start) / 1000000.0;
+        }
+
+        // RIGHT-HAND THREAD
+        #pragma omp section
+        {
+            right_parallel_start = PAPI_get_real_usec();
+
+            right_parallel_result = maze_right_hand_solve(maze);
+
+            right_parallel_end = PAPI_get_real_usec();
+
+            right_parallel_time = (double)(right_parallel_end - right_parallel_start) / 1000000.0;
+        }
+    }
+
+    parallel_end = PAPI_get_real_usec();
+
+    parallel_total_time = (double)(parallel_end - parallel_start) / 1000000.0;
+
+
+    // ==========================================
+    // PRINT RESULTS
+    // ==========================================
+
+    printf("\n\n========== SERIAL RESULTS ==========\n");
+
+    print_result(
+        "LEFT-HAND SERIAL",
+        &left_serial_result,
+        left_serial_time,
+        maze
+    );
+
+    print_result(
+        "RIGHT-HAND SERIAL",
+        &right_serial_result,
+        right_serial_time,
+        maze
+    );
+
+    printf("\nTotal serial execution time: %.9f seconds\n", serial_total_time);
+
+
+    printf("\n\n========== PARALLEL RESULTS ==========\n");
+
+    print_result(
+        "LEFT-HAND PARALLEL",
+        &left_parallel_result,
+        left_parallel_time,
+        maze
+    );
+
+    print_result(
+        "RIGHT-HAND PARALLEL",
+        &right_parallel_result,
+        right_parallel_time,
+        maze
+    );
+
+    printf("\nTotal parallel execution time: %.9f seconds\n",
+           parallel_total_time);
+
+
+    // ==========================================
+    // PERFORMANCE COMPARISON
+    // ==========================================
+
+    printf("\n\n========== PERFORMANCE COMPARISON ==========\n");
+
+    if (parallel_total_time > 0.0) {
+        double speedup = serial_total_time / parallel_total_time;
+
+        printf("Serial time:   %.9f seconds\n", serial_total_time);
+        printf("Parallel time: %.9f seconds\n", parallel_total_time);
+        printf("Speedup:       %.3fx\n", speedup);
+    }
+
+
+    // ==========================================
+    // DISPLAY MAZE SOLUTIONS
+    // ==========================================
+
+    /*printf("\nLEFT-HAND:");
+    print_maze_solution(maze, &left_serial_result);
+
+    printf("\nRIGHT-HAND:");
+    print_maze_solution(maze, &right_serial_result);*/
+
+
+
+    // ==========================================
+    // FREE MEMORY
+    // ==========================================
+
+    free_result(&left_serial_result);
+    free_result(&right_serial_result);
+
+    free_result(&left_parallel_result);
+    free_result(&right_parallel_result);
+
     return 0;
 }
