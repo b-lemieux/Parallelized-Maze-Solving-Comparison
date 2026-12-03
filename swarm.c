@@ -44,9 +44,8 @@ static Position find_position(const int maze[MAZE_ROWS][MAZE_COLS], int target){
     return (Position){-1, -1};
 }
 
-/*
- * Find lowest score node in frontier
-*/
+
+// Find lowest score node in frontier
 static int find_best_node(SwarmNode *frontier, int size){
     int best = 0;
     for (int i = 1; i < size; i++) {
@@ -104,7 +103,7 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
 
         SwarmNode current_node = frontier[best];
 
-        // remove selected node from frontier
+        // overwrite selected node with last node while decreasing count
         frontier[best] = frontier[--front_count];
 
         result.visited++;
@@ -154,10 +153,10 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
         // determine solution length
         while (current.row != start.row || current.col != start.col) {
             current = parent[current.row * MAZE_COLS + current.col];
-
             length++;
         }
 
+        // allocate result path memory
         result.path = malloc(length * sizeof(Position));
 
         if (result.path == NULL) {
