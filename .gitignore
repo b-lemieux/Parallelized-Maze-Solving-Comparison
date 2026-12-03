@@ -1,0 +1,7 @@
+*.o
+*.out
+*.exe
+
+maze_solver
+
+.vscode/
