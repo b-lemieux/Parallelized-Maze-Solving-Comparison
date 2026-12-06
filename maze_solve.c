@@ -181,6 +181,7 @@ int main(void){
     // Results for serial execution.
     MazeResult left_serial_result;
     MazeResult right_serial_result;
+    MazeResult swarm_serial_result;
 
     // Results for parallel execution.
     MazeResult left_parallel_result;
@@ -189,6 +190,7 @@ int main(void){
     // Timing variables.
     long long left_serial_start, left_serial_end;
     long long right_serial_start, right_serial_end;
+    long long swarm_serial_start, swarm_serial_end;
 
     long long left_parallel_start, left_parallel_end;
     long long right_parallel_start, right_parallel_end;
@@ -198,6 +200,7 @@ int main(void){
 
     double left_serial_time;
     double right_serial_time;
+    double swarm_serial_time;
     double left_parallel_time;
     double right_parallel_time;
 
@@ -232,6 +235,16 @@ int main(void){
 
     right_serial_time = (double)(right_serial_end - right_serial_start) / 1000000.0;
 
+    // SWARM
+    swarm_serial_start = PAPI_get_real_usec();
+
+    swarm_serial_result = maze_swarm_solve(maze);
+
+    swarm_serial_end = PAPI_get_real_usec();
+
+    swarm_serial_time = (double)(swarm_serial_end - swarm_serial_start) / 1000000.0;
+
+    // TOTAL SERIAL TIME
     serial_end = PAPI_get_real_usec();
 
     serial_total_time = (double)(serial_end - serial_start) / 1000000.0;
@@ -301,6 +314,13 @@ int main(void){
         maze
     );
 
+    print_result(
+        "SWARM SERIAL",
+        &swarm_serial_result,
+        swarm_serial_time,
+        maze
+    );
+
     printf("\nTotal serial execution time: %.9f seconds\n", serial_total_time);
 
 
@@ -319,6 +339,13 @@ int main(void){
         right_parallel_time,
         maze
     );
+
+    // print_result(
+    //     "SWARM PARALLEL",
+    //     &swarm_parallel_result,
+    //     swarm_parallel_time,
+    //     maze
+    // );
 
     printf("\nTotal parallel execution time: %.9f seconds\n",
            parallel_total_time);
@@ -357,7 +384,7 @@ int main(void){
 
     free_result(&left_serial_result);
     free_result(&right_serial_result);
-
+    free_result(&swarm_serial_result);
     free_result(&left_parallel_result);
     free_result(&right_parallel_result);
 

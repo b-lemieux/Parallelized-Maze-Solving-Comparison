@@ -1,8 +1,6 @@
 //Author: Brady Lemieux
 //Date: 12/2/2026
 
-
-
 #include "swarm.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -65,7 +63,6 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     MazeResult result = {NULL, 0, 0, 0};
 
     const int total = MAZE_ROWS * MAZE_COLS;
-    const int max_states = total * 4;
 
     Position start = find_position(maze, START);
     Position goal = find_position(maze, GOAL);
@@ -78,7 +75,7 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     // allocate memory for swarm parameters
     SwarmNode *frontier = malloc(total * sizeof(SwarmNode)); // holds potential exploration cells (can be sorted by score)
     Position *parent = malloc(total * sizeof(Position)); // holds parent positions for backtracking (can build solution path)
-    char *visited = malloc(total * sizeof(char)); // holds visited positions (prevents unnecessary re-exploration)
+    char *visited = calloc(total, sizeof(char)); // holds visited positions (prevents unnecessary re-exploration)
 
     // verify memory allocation
     if (frontier == NULL || parent == NULL || visited == NULL) {
@@ -96,6 +93,8 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     frontier[front_count++] = (SwarmNode){start, 0, 2 * goal_distance(start, goal)};
     visited[start.row * MAZE_COLS + start.col] = 1;
 
+    int solution_length = 0; // store total moves taken to reach goal (if found)
+
     // ## Explore until goal found or no more nodes to explore ##
     while (front_count > 0) {
         // select the best node to explore
@@ -110,6 +109,7 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
 
         // check for goal
         if (current_node.position.row == goal.row && current_node.position.col == goal.col) {
+            solution_length = current_node.distance + 1;
             result.found = 1;
             break;
         }
@@ -147,25 +147,21 @@ MazeResult  maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
 
     // construct solution path if goal found
     if (result.found) {
-        Position current = goal;
-        int length = 1;
-
-        // determine solution length
-        while (current.row != start.row || current.col != start.col) {
-            current = parent[current.row * MAZE_COLS + current.col];
-            length++;
-        }
-
         // allocate result path memory
-        result.path = malloc(length * sizeof(Position));
+        result.path = malloc(solution_length * sizeof(Position));
 
-        if (result.path == NULL) {
-            current = goal;
+        if (result.path != NULL) {
+            Position current = goal;
+
+            result.length = solution_length;
 
             // Store solution from start to goal
-            for (int i = length - 1; i >= 0; i--) {
+            for (int i = result.length - 1; i >= 0; i--) {
                 result.path[i] = current;
-                current = parent[current.row * MAZE_COLS + current.col];
+
+                if (i > 0) {
+                    current = parent[current.row * MAZE_COLS + current.col];
+                }
             }
         } else {
             result.found = 0; // failed to allocate memory for path
