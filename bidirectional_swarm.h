@@ -2,14 +2,9 @@
 #define BI_SWARM_H
 
 #include "maze.h"
+#include "swarm.h" // get SwarmNode definition
 
-MazeResult maze_bi_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]);
-
-typedef struct {
-    Position position; // node position
-    int distance; // moves taken
-    int score; // priority for exploration
-} SwarmNode;
+MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]);
 
 // struct to hold the state of the swarm algorithms
 typedef struct {
