@@ -118,6 +118,13 @@ static void print_result(const char *name, const MazeResult *result, double elap
     }
 }
 
+static void print_speedup(const char *name, double serial_time, double parallel_time){
+    if (parallel_time > 0.0) {
+        double speedup = serial_time / parallel_time;
+
+        printf("\n%s Speedup: %.3fx\n", name, speedup);
+    }
+}
 
 /*
  * Print the maze with the solution path overlaid.
@@ -186,6 +193,7 @@ int main(void){
     // Results for parallel execution.
     MazeResult left_parallel_result;
     MazeResult right_parallel_result;
+    MazeResult swarm_parallel_result;
 
     // Timing variables.
     long long left_serial_start, left_serial_end;
@@ -194,6 +202,7 @@ int main(void){
 
     long long left_parallel_start, left_parallel_end;
     long long right_parallel_start, right_parallel_end;
+    long long swarm_parallel_start, swarm_parallel_end;
 
     long long serial_start, serial_end;
     long long parallel_start, parallel_end;
@@ -203,6 +212,7 @@ int main(void){
     double swarm_serial_time;
     double left_parallel_time;
     double right_parallel_time;
+    double swarm_parallel_time;
 
     double serial_total_time;
     double parallel_total_time;
@@ -287,6 +297,18 @@ int main(void){
 
             right_parallel_time = (double)(right_parallel_end - right_parallel_start) / 1000000.0;
         }
+
+        // SWARM THREAD
+        #pragma omp section
+        {
+            swarm_parallel_start = PAPI_get_real_usec();
+
+            swarm_parallel_result = maze_swarm_solve(maze);
+
+            swarm_parallel_end = PAPI_get_real_usec();
+
+            swarm_parallel_time = (double)(swarm_parallel_end - swarm_parallel_start) / 1000000.0;
+        }
     }
 
     parallel_end = PAPI_get_real_usec();
@@ -332,6 +354,7 @@ int main(void){
         left_parallel_time,
         maze
     );
+    print_speedup("LEFT-HAND", left_serial_time, left_parallel_time);
 
     print_result(
         "RIGHT-HAND PARALLEL",
@@ -339,13 +362,15 @@ int main(void){
         right_parallel_time,
         maze
     );
+    print_speedup("RIGHT-HAND", right_serial_time, right_parallel_time);
 
-    // print_result(
-    //     "SWARM PARALLEL",
-    //     &swarm_parallel_result,
-    //     swarm_parallel_time,
-    //     maze
-    // );
+    print_result(
+        "SWARM PARALLEL",
+        &swarm_parallel_result,
+        swarm_parallel_time,
+        maze
+    );
+    print_speedup("SWARM", swarm_serial_time, swarm_parallel_time);
 
     printf("\nTotal parallel execution time: %.9f seconds\n",
            parallel_total_time);
