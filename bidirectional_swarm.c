@@ -114,9 +114,6 @@ static int expand_swarm(const int maze[MAZE_ROWS][MAZE_COLS], SwarmState *swarm,
 
     result->visited++;
 
-    // check for meeting
-    int current_index = position_index(current_node.position);
-
     // explore neighbors
     for (int d = 0; d < 4; d++) {
         int next_row = current_node.position.row + row_move[d];
