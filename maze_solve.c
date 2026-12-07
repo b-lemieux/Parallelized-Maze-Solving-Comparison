@@ -189,20 +189,24 @@ int main(void){
     MazeResult left_serial_result;
     MazeResult right_serial_result;
     MazeResult swarm_serial_result;
+    MazeResult bidir_swarm_serial_result;
 
     // Results for parallel execution.
     MazeResult left_parallel_result;
     MazeResult right_parallel_result;
     MazeResult swarm_parallel_result;
+    MazeResult bidir_swarm_parallel_result;
 
     // Timing variables.
     long long left_serial_start, left_serial_end;
     long long right_serial_start, right_serial_end;
     long long swarm_serial_start, swarm_serial_end;
+    long long bidir_swarm_serial_start, bidir_swarm_serial_end;
 
     long long left_parallel_start, left_parallel_end;
     long long right_parallel_start, right_parallel_end;
     long long swarm_parallel_start, swarm_parallel_end;
+    long long bidir_swarm_parallel_start, bidir_swarm_parallel_end;
 
     long long serial_start, serial_end;
     long long parallel_start, parallel_end;
@@ -210,9 +214,11 @@ int main(void){
     double left_serial_time;
     double right_serial_time;
     double swarm_serial_time;
+    double bidir_swarm_serial_time;
     double left_parallel_time;
     double right_parallel_time;
     double swarm_parallel_time;
+    double bidir_swarm_parallel_time;
 
     double serial_total_time;
     double parallel_total_time;
@@ -253,6 +259,17 @@ int main(void){
     swarm_serial_end = PAPI_get_real_usec();
 
     swarm_serial_time = (double)(swarm_serial_end - swarm_serial_start) / 1000000.0;
+
+    // BIDIRECTIONAL SWARM
+    bidir_swarm_serial_start = PAPI_get_real_usec();
+
+    bidir_swarm_serial_result = maze_bidirectional_swarm_solve(maze);
+
+    bidir_swarm_serial_end = PAPI_get_real_usec();
+
+    bidir_swarm_serial_time = (double)(bidir_swarm_serial_end - bidir_swarm_serial_start) / 1000000.0;
+
+    bidir_swarm_serial_time = (double)(bidir_swarm_serial_end - bidir_swarm_serial_start) / 1000000.0;
 
     // TOTAL SERIAL TIME
     serial_end = PAPI_get_real_usec();
@@ -309,6 +326,18 @@ int main(void){
 
             swarm_parallel_time = (double)(swarm_parallel_end - swarm_parallel_start) / 1000000.0;
         }
+
+        // BIDIRECTIONAL SWARM THREAD
+        #pragma omp section
+        {
+            bidir_swarm_parallel_start = PAPI_get_real_usec();
+
+            bidir_swarm_parallel_result = maze_bidirectional_swarm_solve(maze);
+
+            bidir_swarm_parallel_end = PAPI_get_real_usec();
+
+            bidir_swarm_parallel_time = (double)(bidir_swarm_parallel_end - bidir_swarm_parallel_start) / 1000000.0;
+        }
     }
 
     parallel_end = PAPI_get_real_usec();
@@ -343,6 +372,13 @@ int main(void){
         maze
     );
 
+    print_result(
+        "BIDIRECTIONAL SWARM SERIAL",
+        &bidir_swarm_serial_result,
+        bidir_swarm_serial_time,
+        maze
+    );
+
     printf("\nTotal serial execution time: %.9f seconds\n", serial_total_time);
 
 
@@ -371,6 +407,14 @@ int main(void){
         maze
     );
     print_speedup("SWARM", swarm_serial_time, swarm_parallel_time);
+
+    print_result(
+        "BIDIRECTIONAL SWARM PARALLEL",
+        &bidir_swarm_parallel_result,
+        bidir_swarm_parallel_time,
+        maze
+    );
+    print_speedup("BIDIRECTIONAL SWARM", bidir_swarm_serial_time, bidir_swarm_parallel_time);
 
     printf("\nTotal parallel execution time: %.9f seconds\n",
            parallel_total_time);
@@ -412,6 +456,8 @@ int main(void){
     free_result(&swarm_serial_result);
     free_result(&left_parallel_result);
     free_result(&right_parallel_result);
+    free_result(&bidir_swarm_serial_result);
+    free_result(&bidir_swarm_parallel_result);
 
     return 0;
 }

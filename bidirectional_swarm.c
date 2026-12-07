@@ -211,8 +211,6 @@ static void reconstruct_path(const SwarmState *forward, const SwarmState *backwa
 MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     MazeResult result = {NULL, 0, 0, 0};
 
-    const int total = MAZE_ROWS * MAZE_COLS;
-
     Position start = find_position(maze, START);
     Position goal = find_position(maze, GOAL);
 
