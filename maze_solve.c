@@ -190,23 +190,31 @@ int main(void){
     MazeResult right_serial_result;
     MazeResult swarm_serial_result;
     MazeResult bidir_swarm_serial_result;
+    MazeResult depth_serial_result;
+    MazeResult bredth_serial_result;
 
     // Results for parallel execution.
     MazeResult left_parallel_result;
     MazeResult right_parallel_result;
     MazeResult swarm_parallel_result;
     MazeResult bidir_swarm_parallel_result;
+    MazeResult depth_parallel_result;
+    MazeResult bredth_parallel_result;
 
     // Timing variables.
     long long left_serial_start, left_serial_end;
     long long right_serial_start, right_serial_end;
     long long swarm_serial_start, swarm_serial_end;
     long long bidir_swarm_serial_start, bidir_swarm_serial_end;
+    long long depth_serial_start, depth_serial_end;
+    long long bredth_serial_start, bredth_serial_end;
 
     long long left_parallel_start, left_parallel_end;
     long long right_parallel_start, right_parallel_end;
     long long swarm_parallel_start, swarm_parallel_end;
     long long bidir_swarm_parallel_start, bidir_swarm_parallel_end;
+    long long depth_parallel_start, depth_parallel_end;
+    long long bredth_parallel_start, bredth_parallel_end;
 
     long long serial_start, serial_end;
     long long parallel_start, parallel_end;
@@ -215,10 +223,15 @@ int main(void){
     double right_serial_time;
     double swarm_serial_time;
     double bidir_swarm_serial_time;
+    double depth_serial_time;
+    double bredth_serial_time;
     double left_parallel_time;
     double right_parallel_time;
     double swarm_parallel_time;
     double bidir_swarm_parallel_time;
+    double depth_parallel_time;
+    double bredth_parallel_time;
+
 
     double serial_total_time;
     double parallel_total_time;
@@ -270,6 +283,28 @@ int main(void){
     bidir_swarm_serial_time = (double)(bidir_swarm_serial_end - bidir_swarm_serial_start) / 1000000.0;
 
     bidir_swarm_serial_time = (double)(bidir_swarm_serial_end - bidir_swarm_serial_start) / 1000000.0;
+
+    // Depth
+
+    depth_serial_start = PAPI_get_real_usec();
+
+    depth_serial_result = maze_depth_solve(maze);
+
+    depth_serial_end = PAPI_get_real_usec();
+
+    depth_serial_time = (double)(depth_serial_end - depth_serial_start) / 1000000.0;
+
+
+    // Bredth
+
+    bredth_serial_start = PAPI_get_real_usec();
+
+    bredth_serial_result = maze_bredth_solve(maze);
+
+    bredth_serial_end = PAPI_get_real_usec();
+
+    bredth_serial_time = (double)(bredth_serial_end - bredth_serial_start) / 1000000.0;
+
 
     // TOTAL SERIAL TIME
     serial_end = PAPI_get_real_usec();
@@ -338,6 +373,31 @@ int main(void){
 
             bidir_swarm_parallel_time = (double)(bidir_swarm_parallel_end - bidir_swarm_parallel_start) / 1000000.0;
         }
+
+        // depth thread
+        #pragma omp section
+        {
+            depth_parallel_start = PAPI_get_real_usec();
+
+            depth_parallel_result = maze_depth_solve(maze);
+
+            depth_parallel_end = PAPI_get_real_usec();
+
+            depth_parallel_time = (double)(depth_parallel_end - depth_parallel_start) / 1000000.0;
+        }
+
+        // bredth thread
+        #pragma omp section
+        {
+            bredth_parallel_start = PAPI_get_real_usec();
+
+            bredth_parallel_result = maze_bredth_solve(maze);
+
+            bredth_parallel_end = PAPI_get_real_usec();
+
+            bredth_parallel_time = (double)(bredth_parallel_end - bredth_parallel_start) / 1000000.0;
+        }
+
     }
 
     parallel_end = PAPI_get_real_usec();
@@ -379,6 +439,20 @@ int main(void){
         maze
     );
 
+    print_result(
+        "DEPTH SERIAL",
+        &depth_serial_result,
+        depth_serial_time,
+        maze
+    );
+
+    print_result(
+        "BREDTH SERIAL",
+        &bredth_serial_result,
+        bredth_serial_time,
+        maze
+    );
+
     printf("\nTotal serial execution time: %.9f seconds\n", serial_total_time);
 
 
@@ -416,9 +490,23 @@ int main(void){
     );
     print_speedup("BIDIRECTIONAL SWARM", bidir_swarm_serial_time, bidir_swarm_parallel_time);
 
-    printf("\nTotal parallel execution time: %.9f seconds\n",
-           parallel_total_time);
+    print_result(
+        "DEPTH PARALLEL",
+        &depth_parallel_result,
+        depth_parallel_time,
+        maze
+    );
+    print_speedup("DEPTH", depth_serial_time, depth_parallel_time);
 
+    print_result(
+        "BREDTH PARALLEL",
+        &bredth_parallel_result,
+        bredth_parallel_time,
+        maze
+    );
+    print_speedup("BREDTH", bredth_serial_time, bredth_parallel_time);
+
+    printf("\nTotal parallel execution time: %.9f seconds\n", parallel_total_time);
 
     // ==========================================
     // PERFORMANCE COMPARISON
@@ -458,6 +546,10 @@ int main(void){
     free_result(&right_parallel_result);
     free_result(&bidir_swarm_serial_result);
     free_result(&bidir_swarm_parallel_result);
+    free_result(&depth_serial_result);
+    free_result(&bredth_serial_result);
+    free_result(&depth_parallel_result);
+    free_result(&bredth_parallel_result);
 
     return 0;
 }
