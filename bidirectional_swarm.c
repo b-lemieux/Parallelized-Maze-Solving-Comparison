@@ -1,5 +1,5 @@
 //Author: Brady Lemieux
-//Date: 12/2/2026
+//Date: 12/6/2026
 
 #include "bidirectional_swarm.h"
 #include <stdio.h>
@@ -114,14 +114,6 @@ static int expand_swarm(const int maze[MAZE_ROWS][MAZE_COLS], SwarmState *swarm,
 
     result->visited++;
 
-    // check for meeting
-    int current_index = position_index(current_node.position);
-
-    if (other->visited[current_index]) {
-        *meeting_point = current_node.position;
-        return 1; // meeting point found
-    }
-
     // explore neighbors
     for (int d = 0; d < 4; d++) {
         int next_row = current_node.position.row + row_move[d];
@@ -224,10 +216,13 @@ MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     // initialize forward swarm
     if (!init_swarm(&forward, start, goal)) { // forward search
         printf("Bidirectional Swarm: Failed to initialize forward swarm.\n");
+        free_swarm(&forward);
         return result;
     }
     // initialize backward swarm
     if (!init_swarm(&backward, goal, start)) { // reverse the direction for backward search
+        free_swarm(&forward);
+        free_swarm(&backward);
         printf("Bidirectional Swarm: Failed to initialize backward swarm.\n");
         return result;
     }
