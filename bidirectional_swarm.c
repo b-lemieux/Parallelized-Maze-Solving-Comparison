@@ -4,6 +4,7 @@
 #include "bidirectional_swarm.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <omp.h>
 
 /*
  * Direction:
@@ -231,15 +232,27 @@ MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
 
     // ## Explore until goal found or no more nodes to explore ##
     while (forward.front_count > 0 && backward.front_count > 0) {
-        // expand from start
-        if (expand_swarm(maze, &forward, &backward, &meeting_point, &result)) {
-            result.found = 1;
-            break;
+
+        #pragma omp parallel sections 
+        {
+            #pragma omp section
+            {
+                // expand from start
+                if (expand_swarm(maze, &forward, &backward, &meeting_point, &result)) {
+                    result.found = 1;
+                }
+            }
+
+            #pragma omp section
+            {
+                // expand from goal
+                if (expand_swarm(maze, &backward, &forward, &meeting_point, &result)) {
+                    result.found = 1;
+                }
+            }
         }
 
-        // expand from goal
-        if (expand_swarm(maze, &backward, &forward, &meeting_point, &result)) {
-            result.found = 1;
+        if (result.found == 1){
             break;
         }
     }
