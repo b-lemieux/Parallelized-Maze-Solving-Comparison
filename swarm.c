@@ -62,16 +62,17 @@ static int find_best_node_parallel(SwarmNode *frontier, int size){
     int best = 0;
 
     // run normal function for small enough samples (avoid omp overhead)
-    if (size < 256) {
+    if (size < 128) {
         return find_best_node(frontier, size);
     }
 
     #pragma omp parallel
     {
         int local_best = -1;
+
         #pragma omp for
         for (int i = 1; i < size; i++) {
-            if (local_best == -1 || frontier[i].score < frontier[best].score) {
+            if (local_best == -1 || frontier[i].score < frontier[local_best].score) {
                 local_best = i;
             }
         }
