@@ -4,6 +4,7 @@
 #include "maze.h"
 
 MazeResult maze_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]);
+MazeResult maze_swarm_solve_parallel(const int maze[MAZE_ROWS][MAZE_COLS]);
 
 typedef struct {
     Position position; // node position

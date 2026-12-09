@@ -350,30 +350,6 @@ int main(void){
             right_parallel_time = (double)(right_parallel_end - right_parallel_start) / 1000000.0;
         }
 
-        // SWARM THREAD
-        #pragma omp section
-        {
-            swarm_parallel_start = PAPI_get_real_usec();
-
-            swarm_parallel_result = maze_swarm_solve(maze);
-
-            swarm_parallel_end = PAPI_get_real_usec();
-
-            swarm_parallel_time = (double)(swarm_parallel_end - swarm_parallel_start) / 1000000.0;
-        }
-
-        // BIDIRECTIONAL SWARM THREAD
-        #pragma omp section
-        {
-            bidir_swarm_parallel_start = PAPI_get_real_usec();
-
-            bidir_swarm_parallel_result = maze_bidirectional_swarm_solve(maze);
-
-            bidir_swarm_parallel_end = PAPI_get_real_usec();
-
-            bidir_swarm_parallel_time = (double)(bidir_swarm_parallel_end - bidir_swarm_parallel_start) / 1000000.0;
-        }
-
         // depth thread
         #pragma omp section
         {
@@ -399,6 +375,24 @@ int main(void){
         }
 
     }
+
+    // SWARM PARALLEL
+    swarm_parallel_start = PAPI_get_real_usec();
+
+    swarm_parallel_result = maze_swarm_solve_parallel(maze);
+
+    swarm_parallel_end = PAPI_get_real_usec();
+
+    swarm_parallel_time = (double)(swarm_parallel_end - swarm_parallel_start) / 1000000.0;
+
+    // BIDIRECTIONAL SWARM PARALLEL
+    bidir_swarm_parallel_start = PAPI_get_real_usec();
+
+    bidir_swarm_parallel_result = maze_bidirectional_swarm_solve_parallel(maze);
+
+    bidir_swarm_parallel_end = PAPI_get_real_usec();
+
+    bidir_swarm_parallel_time = (double)(bidir_swarm_parallel_end - bidir_swarm_parallel_start) / 1000000.0;
 
     parallel_end = PAPI_get_real_usec();
 

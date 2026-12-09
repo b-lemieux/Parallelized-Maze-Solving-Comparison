@@ -5,6 +5,7 @@
 #include "swarm.h" // get SwarmNode definition
 
 MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]);
+MazeResult maze_bidirectional_swarm_solve_parallel(const int maze[MAZE_ROWS][MAZE_COLS]);
 
 // struct to hold the state of the swarm algorithms
 typedef struct {

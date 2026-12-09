@@ -154,6 +154,69 @@ static int expand_swarm(const int maze[MAZE_ROWS][MAZE_COLS], SwarmState *swarm,
     return 0; // exploration continues
 }
 
+// parallel implementation
+static int expand_swarm_parallel(const int maze[MAZE_ROWS][MAZE_COLS], SwarmState *swarm, Position discovered[4]) {
+    if (swarm->front_count == 0) {
+        return 0; // no more nodes to explore
+    }
+
+    int discovered_count = 0;
+    
+    // select the best node to explore
+    int best = find_best_node(swarm->frontier, swarm->front_count);
+    SwarmNode current_node = swarm->frontier[best];
+
+    // overwrite selected node with last node while decreasing count
+    swarm->frontier[best] = swarm->frontier[--swarm->front_count];
+
+    // explore neighbors
+    for (int d = 0; d < 4; d++) {
+        int next_row = current_node.position.row + row_move[d];
+        int next_col = current_node.position.col + col_move[d];
+
+        if (!can_move(maze, next_row, next_col)) {
+            continue;
+        }
+
+        Position next_position = {next_row, next_col};
+
+        int index = position_index((Position){next_row, next_col});
+
+        if (swarm->visited[index]) {
+            continue;
+        }
+
+        // record where cell discovered
+        swarm->visited[index] = 1;
+
+        swarm->parent[index] = current_node.position;
+
+        // calculate new score
+        int distance = current_node.distance + 1;
+        int score = distance + 2 * goal_distance(next_position, swarm->target); // weighted towards distance to goal
+
+        // add new node to frontier
+        swarm->frontier[swarm->front_count++] = (SwarmNode){next_position, distance, score};
+
+        discovered[discovered_count++] = next_position;
+    }
+
+    return discovered_count; // exploration continues
+}
+
+// function to check intersections
+static int check_intersections(const SwarmState *other, Position discovered[4], int discovered_count, Position *meeting_point) {
+    for (int i = 0; i < discovered_count; i++) {
+        int index = position_index(discovered[i]);
+
+        if (other->visited[index]) {
+            *meeting_point = discovered[i];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // helper function for path length
 static int path_length(const SwarmState *swarm, Position current) {
     int length = 1;
@@ -217,13 +280,11 @@ MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
     // initialize forward swarm
     if (!init_swarm(&forward, start, goal)) { // forward search
         printf("Bidirectional Swarm: Failed to initialize forward swarm.\n");
-        free_swarm(&forward);
         return result;
     }
     // initialize backward swarm
     if (!init_swarm(&backward, goal, start)) { // reverse the direction for backward search
         free_swarm(&forward);
-        free_swarm(&backward);
         printf("Bidirectional Swarm: Failed to initialize backward swarm.\n");
         return result;
     }
@@ -232,28 +293,99 @@ MazeResult maze_bidirectional_swarm_solve(const int maze[MAZE_ROWS][MAZE_COLS]){
 
     // ## Explore until goal found or no more nodes to explore ##
     while (forward.front_count > 0 && backward.front_count > 0) {
+        // expand from start
+        if (expand_swarm(maze, &forward, &backward, &meeting_point, &result)) {
+            result.found = 1;
+            break;
+        }
 
-        #pragma omp parallel sections 
-        {
+        // expand from goal
+        if (expand_swarm(maze, &backward, &forward, &meeting_point, &result)) {
+            result.found = 1;
+            break;
+        }
+    }
+
+    // reconstruct path if meeting point found
+    if (result.found) {
+        reconstruct_path(&forward, &backward, meeting_point, &result);
+    }
+
+    // release allocated memory
+    free_swarm(&forward);
+    free_swarm(&backward);
+    
+    return result;
+}
+
+MazeResult maze_bidirectional_swarm_solve_parallel(const int maze[MAZE_ROWS][MAZE_COLS]){
+    MazeResult result = {NULL, 0, 0, 0};
+
+    Position start = find_position(maze, START);
+    Position goal = find_position(maze, GOAL);
+
+    if (start.row < 0 || goal.row < 0) {
+        printf("Bidirectional Swarm: Start or goal not found.\n");
+        return result;
+    }
+
+    SwarmState forward, backward;
+
+    // initialize forward swarm
+    if (!init_swarm(&forward, start, goal)) { // forward search
+        printf("Bidirectional Swarm: Failed to initialize forward swarm.\n");
+        return result;
+    }
+    // initialize backward swarm
+    if (!init_swarm(&backward, goal, start)) { // reverse the direction for backward search
+        free_swarm(&forward);
+        printf("Bidirectional Swarm: Failed to initialize backward swarm.\n");
+        return result;
+    }
+
+    Position meeting_point = {-1, -1};
+
+    Position forward_discovered[4];
+    Position backward_discovered[4];
+
+    int forward_count = 0;
+    int backward_count = 0;
+
+    // flag for if the frontiers have met
+    int done = 0;
+
+    #pragma omp parallel num_threads(2)
+    // ## Explore until goal found or no more nodes to explore ##
+    while (!done) {
+
+        #pragma omp sections  
+        {      
             #pragma omp section
             {
                 // expand from start
-                if (expand_swarm(maze, &forward, &backward, &meeting_point, &result)) {
-                    result.found = 1;
-                }
+                forward_count = expand_swarm_parallel(maze, &forward, forward_discovered);
             }
-
+        
             #pragma omp section
             {
                 // expand from goal
-                if (expand_swarm(maze, &backward, &forward, &meeting_point, &result)) {
-                    result.found = 1;
-                }
+                backward_count = expand_swarm_parallel(maze, &backward, backward_discovered);
             }
         }
 
-        if (result.found == 1){
-            break;
+        // run individually after sections (all threads can see value before running again)
+        #pragma omp single
+        {
+            result.visited += 2;
+            if (check_intersections(&backward, forward_discovered, forward_count, &meeting_point) ||
+                check_intersections(&forward, backward_discovered, backward_count, &meeting_point)) {
+                result.found = 1;
+                done = 1;
+            }
+
+            if (forward.front_count == 0 || backward.front_count == 0) {
+                done = 1;
+            }
         }
     }
 
