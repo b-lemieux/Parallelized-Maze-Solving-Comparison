@@ -521,11 +521,24 @@ int main(void){
     // DISPLAY MAZE SOLUTIONS
     // ==========================================
 
-    /*printf("\nLEFT-HAND:");
+    printf("\nLEFT-HAND:");
     print_maze_solution(maze, &left_serial_result);
 
-    printf("\nRIGHT-HAND:");
-    print_maze_solution(maze, &right_serial_result);*/
+    /*printf("\nRIGHT-HAND:");
+    print_maze_solution(maze, &right_serial_result);
+    
+    printf("\nDEPTH:");
+    print_maze_solution(maze, &depth_serial_result);
+
+    printf("\nBREADTH:");
+    print_maze_solution(maze, &bredth_serial_result);
+
+    printf("\nSWARM:");
+    print_maze_solution(maze, &swarm_serial_result);
+
+    printf("\nBIDIRECTIONAL SWARM:");
+    print_maze_solution(maze, &bidir_swarm_serial_result);*/
+
 
 
 
